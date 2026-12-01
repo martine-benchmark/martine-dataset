@@ -3,7 +3,20 @@
 Versions of the dataset on Harvard Dataverse ([doi:10.7910/DVN/2BEPEH](https://doi.org/10.7910/DVN/2BEPEH)).
 Images, image masks and cameras have not changed since v1.0.
 
-## v3.0 (submitted for review on 2026-11-24)
+## v4.0 (submitted for review on 2026-12-01)
+
+Only the ground truth of `bowl` changes: two files are added to `bowl/gt/`, nothing is replaced or removed.
+
+- **`bowl` gets an excluded zone**: `bowl/gt/challenges/excluded.npy` and its painted source
+  `bowl/gt/challenges_raw/excluded.ply`. The zone is the outer (convex) face of the bowl and a ring on its rim:
+  6 289 348 of the 16 927 380 GT points (37.2 %). The evaluated ground truth of `bowl` is now its inner face.
+- `gt.ply`, `gt_pcd.npy`, `attributes/`, `masks_eval/`, `eval_cameras.sfm` and the other masks of `bowl` are the
+  files of v3.0, byte for byte. On Dataverse, only `bowl_gt_part0001.tar` and `croissant.json` change.
+
+Effect on the evaluation: `excluded.npy` marks GT zones that are never evaluated, so the scores of `bowl` change.
+The other 25 objects are unaffected.
+
+## v3.0 (2026-11-30)
 
 Only `gt/challenges/` and one file of `gt/challenges_raw/` change; `gt.ply`, `gt_pcd.npy`, `attributes/`,
 `masks_eval/` and `eval_cameras.sfm` are the files of v2.0, byte for byte.
