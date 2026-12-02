@@ -3,7 +3,7 @@
 Versions of the dataset on Harvard Dataverse ([doi:10.7910/DVN/2BEPEH](https://doi.org/10.7910/DVN/2BEPEH)).
 Images, image masks and cameras have not changed since v1.0.
 
-## v4.0 (submitted for review on 2026-12-01)
+## v4.0 (submitted for review on 2026-12-02)
 
 Only the ground truth of `bowl` changes: two files are added to `bowl/gt/`, nothing is replaced or removed.
 
