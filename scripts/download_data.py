@@ -13,6 +13,7 @@ Calibration). --tiers is required whenever MVS or MVPS images are selected.
     python download_data.py --mvs --mvps --tiers d2 d4 # MVS and MVPS at d2 and d4
     python download_data.py --calibration              # no image: no tier needed
     python download_data.py --objects knife vase --mvs --tiers d1
+    python download_data.py --mvps --tiers d2 --subset_poses  # MVPS d2, a subset of the poses
 
 ------------------------------------------------------------------------------
 ARCHIVES
@@ -250,7 +251,7 @@ def process(entry, out_root, keep, retries, verify=False):
 
 # ------------------------------- selection ----------------------------------
 
-def wanted(rel, objects, modalities, tiers, want_gt, want_calib):
+def wanted(rel, objects, modalities, tiers, want_gt, want_calib, subset=False):
     parts = rel.split("/")
     top = parts[0]
     if top == "calibration":
@@ -266,6 +267,8 @@ def wanted(rel, objects, modalities, tiers, want_gt, want_calib):
         if sub not in modalities:
             return False
         tier = parts[2] if len(parts) > 2 else None
+        if subset and (sub, tier) == ("mvps", "d2") and not rel.endswith("_part0001.tar"):
+            return False
         return tier in tiers.get(sub, [])
     return False
 
@@ -287,6 +290,8 @@ def _main(argv=None):
                     help="resolution tiers of the MVS / MVPS images, required with them: d1 (9568x6376), "
                          "d2 (4784x3188), d4 (2392x1594), d8 (1196x797); MVPS has no d1")
     ap.add_argument("--objects", nargs="+", metavar="OBJECT", help="subset of object ids (default: all)")
+    ap.add_argument("--subset_poses", action="store_true",
+                    help="MVPS d2 only: download a subset of the poses of each object (its first archive, part0001) instead of all of them, including their dark images, masks and camera calibration")
     ap.add_argument("--dry-run", action="store_true", help="list what would be fetched")
     ap.add_argument("--keep-archives", action="store_true",
                     help=f"keep the TAR archives in <out>/{ARCHIVE_DIR}/ after extraction")
@@ -318,6 +323,8 @@ def _main(argv=None):
         ap.error(f"--tiers is required with the {' and '.join(sorted(m.upper() for m in modalities))} images "
                  f"(e.g. --tiers d8; {', '.join(TIERS['mvs'])})")
     tiers = select_tiers(args.tiers)
+    if args.subset_poses and not ("mvps" in modalities and "d2" in tiers["mvps"]):
+        ap.error("--subset_poses applies to the MVPS d2 images: select them (e.g. --mvps --tiers d2)")
     for m in sorted(modalities):
         if not tiers[m]:
             print(f"WARNING: no {m.upper()} tier among {args.tiers} (published: {', '.join(TIERS[m])})",
@@ -342,7 +349,7 @@ def _main(argv=None):
         print(f"ERROR: {err}", file=sys.stderr)
         return 2
     todo = sorted((e for e in files
-                   if wanted(file_rel_path(e), objects, modalities, tiers, want_gt, want_calib)),
+                   if wanted(file_rel_path(e), objects, modalities, tiers, want_gt, want_calib, args.subset_poses)),
                   key=file_rel_path)
     if want_gt and not any(file_rel_path(e).split("/")[1:2] == ["gt"] for e in todo):
         print(f"WARNING: no gt/ archive in version {args.version} for the selected objects", file=sys.stderr)

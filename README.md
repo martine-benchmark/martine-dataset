@@ -72,8 +72,11 @@ python scripts/download_data.py --objects rock --mvs --groundtruth --tiers d4   
 | `--mvs`, `--mvps`, `--groundtruth`, `--calibration` | modalities (combinable; none = all) |
 | `--tiers d8 [d4 ...]` | resolution tiers, required with MVS or MVPS images (MVPS has no d1) |
 | `--objects rock vase` | a subset of objects (default: all 28) |
+| `--subset_poses` | MVPS d2 only: a subset of the poses of each object (its first archive, `part0001`) instead of all of them, including their dark images, masks and camera calibration |
 | `--out DIR`, `--dry-run`, `--keep-archives` | destination; list and size only; keep the TARs |
 | `--verify` | re-check the MD5 of every extracted file, download again the corrupted archives |
+
+A lighter MVPS-only subset, with a single pose per object, will be available in the next version of the dataset.
 
 ## Data format
 
