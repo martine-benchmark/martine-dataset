@@ -44,7 +44,7 @@ def _entry(label: str, name: str, payload: bytes, fid: int) -> dict:
 
 @pytest.fixture()
 def remote(tmp_path, dd, monkeypatch):
-    """A fake dataset: rock and vase, MVS d1/d8, MVPS d2/d8, no gt/ archive, one calibration archive."""
+    """A fake dataset: rock and vase, MVS d1/d8, MVPS d2 (two archives)/d8, no gt/ archive, one calibration archive."""
     src = tmp_path / "remote"
     src.mkdir()
     entries, blobs = [], {}
@@ -53,6 +53,8 @@ def remote(tmp_path, dd, monkeypatch):
         name = label.replace("/", "_") + "_part0001.tar"
         blobs[k] = _tar(src / name, {f"{label}/sfm.json": b"{}", f"{label}/images/000.exr": b"x" * (100 * k)})
         entries.append(_entry(label, name, blobs[k], k))
+    blobs[7] = _tar(src / "rock_mvps_d2_part0002.tar", {"rock/mvps/d2/images/001.exr": b"y"})
+    entries.append(_entry("rock/mvps/d2", "rock_mvps_d2_part0002.tar", blobs[7], 7))
     monkeypatch.setattr(dd, "list_dataset_files", lambda doi, version: entries)
 
     def fake_fetch(entry, dst, retries):
@@ -94,6 +96,24 @@ def test_tiers_replace_the_defaults(dd, remote, capsys):
 
 def test_tiers_d1_has_no_mvps(dd, remote, capsys):
     assert _selected(dd, capsys, ["--objects", "rock", "--mvs", "--mvps", "--tiers", "d1"]) == ["rock/mvs/d1"]
+
+
+def test_subset_keeps_the_first_mvps_d2_archive(dd, remote, capsys):
+    argv = ["--objects", "rock", "--mvps", "--tiers", "d2", "d8", "--dry-run"]
+    assert dd._main(argv) == 0
+    assert "rock_mvps_d2_part0002.tar" in capsys.readouterr().out
+    assert dd._main(argv + ["--subset_poses"]) == 0
+    out = capsys.readouterr().out
+    assert "rock_mvps_d2_part0001.tar" in out and "rock_mvps_d8_part0001.tar" in out
+    assert "rock_mvps_d2_part0002.tar" not in out
+
+
+@pytest.mark.parametrize("argv", [["--mvs", "--tiers", "d2", "--subset_poses"],
+                                  ["--mvps", "--tiers", "d8", "--subset_poses"]])
+def test_subset_needs_mvps_d2(dd, remote, argv):
+    with pytest.raises(SystemExit) as e:
+        dd._main(argv + ["--dry-run"])
+    assert e.value.code == 2
 
 
 @pytest.mark.parametrize("argv", [["--tiers", "d8", "--d4"], ["--mvs", "--d8"], ["--tiers", "d3"], ["--tiers"],
